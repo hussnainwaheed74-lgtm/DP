@@ -218,6 +218,58 @@ function useScrolled(threshold = 24) {
   return scrolled;
 }
 
+
+/* ---------- Glass-theme ambient layers ---------- */
+
+// Soft drifting colour orbs behind everything.
+function BackgroundOrbs() {
+  return (
+    <div className="bg-orbs" aria-hidden="true">
+      <span /><span /><span /><span />
+    </div>
+  );
+}
+
+// Glow that trails the cursor (desktop only).
+function CursorGlow() {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (window.matchMedia("(hover: none)").matches) return;
+    const el = ref.current;
+    let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y, raf;
+    const move = (e) => { tx = e.clientX; ty = e.clientY; };
+    const loop = () => {
+      x += (tx - x) * 0.14;
+      y += (ty - y) * 0.14;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      raf = requestAnimationFrame(loop);
+    };
+    window.addEventListener("mousemove", move, { passive: true });
+    loop();
+    return () => { window.removeEventListener("mousemove", move); cancelAnimationFrame(raf); };
+  }, []);
+  return <div ref={ref} className="cursor-glow" aria-hidden="true" />;
+}
+
+// Panel that tilts toward the cursor and shows a moving glare.
+function TiltCard({ children, className = "" }) {
+  const ref = useRef(null);
+  const onMove = (e) => {
+    const r = ref.current.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    ref.current.style.transform = `perspective(900px) rotateX(${-py * 9}deg) rotateY(${px * 11}deg) scale(1.015)`;
+    ref.current.style.setProperty("--gx", `${(px + 0.5) * 100}%`);
+    ref.current.style.setProperty("--gy", `${(py + 0.5) * 100}%`);
+  };
+  const reset = () => { ref.current.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)"; };
+  return (
+    <div ref={ref} className={`tilt ${className}`} onMouseMove={onMove} onMouseLeave={reset}>
+      {children}
+    </div>
+  );
+}
+
 /* ---------- Page sections ---------- */
 
 function Navbar() {
@@ -290,6 +342,13 @@ function Hero() {
         </div>
       </div>
 
+      <div className="hero-float glass fade-up" style={{ animationDelay: "1.8s" }} aria-hidden="true">
+        <div className="float-top"><i className="pulse-dot" /> Live tracking</div>
+        <strong>Bullet delivery · On the way</strong>
+        <div className="float-bar"><span /></div>
+        <small>Powered by MyDP</small>
+      </div>
+
       <div className="scroll-cue fade-in" style={{ animationDelay: "2s" }} aria-hidden="true">
         <span />
       </div>
@@ -343,9 +402,9 @@ function About() {
     <section className="section" id="about" ref={sectionRef}>
       <div className="container split">
         <Reveal className="media-wrap">
-          <div className="media">
+          <TiltCard className="media">
             <img ref={imgRef} src="img/brand-panel.jpg" alt="Delivery Point brand artwork" loading="lazy" />
-          </div>
+          </TiltCard>
           <div className="badge">
             <strong>Since 2018</strong>
             <span>Tubli, Kingdom of Bahrain</span>
@@ -424,9 +483,9 @@ function International() {
           </div>
         </div>
         <Reveal className="media-wrap" y={60}>
-          <div className="media media-tall">
+          <TiltCard className="media media-tall">
             <img src="img/brand-panel.jpg" alt="Delivery Point freight network visual" loading="lazy" />
-          </div>
+          </TiltCard>
         </Reveal>
       </div>
     </section>
@@ -626,6 +685,8 @@ function App() {
 
   return (
     <>
+      <BackgroundOrbs />
+      <CursorGlow />
       <div className="progress" ref={barRef} aria-hidden="true" />
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="topbar">
